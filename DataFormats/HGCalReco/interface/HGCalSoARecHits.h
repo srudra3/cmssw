@@ -25,6 +25,6 @@ GENERATE_SOA_LAYOUT(HGCalSoARecHitsLayout,
 
 using HGCalSoARecHits = HGCalSoARecHitsLayout<>;
 
-enum HGCalRecHitFlags { kNormal = 0x0, kEnergyInvalid = 0x1, kTimeInvalid = 0x2 };
+enum HGCalRecHitFlags { kNormal = 0x0, kEnergyInvalid = 0x1, kTimeInvalid = 0x2, kCalibChannel = 0x4 };
 
 #endif  // DataFormats_PortableTestObjects_interface_TestSoA_h

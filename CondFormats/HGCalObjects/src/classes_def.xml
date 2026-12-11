@@ -1,4 +1,22 @@
 <lcgdict>
+  <!-- HGCal scan channel lookup table -->
+  <class name="HGCalChannelLUTEntry" class_version="0">
+    <field name="channels"     mapping="blob"/>
+  </class>
+
+  <class name="HGCalChannelLUT" class_version="0">
+    <field name="entries"      mapping="blob"/>
+  </class>
+
+  <!-- HGCal scan type lookup table -->
+  <class name="HGCalScanTypeLUTEntry" class_version="0">
+    <field name="scanType"      mapping="blob"/>
+    <field name="valueEncoding" mapping="blob"/>
+  </class>
+
+  <class name="HGCalScanTypeLUT" class_version="0">
+    <field name="entries"       mapping="blob"/>
+  </class>
 
   <!-- HGCal geometry & indexing configuration -->
   <class name="HGCalMappingCellIndexer" class_version="0">

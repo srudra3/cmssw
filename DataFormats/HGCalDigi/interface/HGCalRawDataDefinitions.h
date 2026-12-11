@@ -53,8 +53,17 @@ namespace hgcal {
         ZS_ADCm1 = 0x0001, ZS_ToA = 0x0002, ZS_ToA_ADCm1 = 0x0003, Invalid = 0x0004,
         // flags for passthrough ECON-D
         Normal = 0x8000, Characterization = 0x8001,
+        // set by HGCalMetaDataProducer on scanned channels, use baseFlags() before comparing
+        MetaDataMasked = 0x0010,
         // flag for digi not in raw data
         NotAvailable = 0xFFFF;
+
+    constexpr bool isMetaDataMasked(uint16_t flags) {
+      return (flags != NotAvailable) && ((flags & MetaDataMasked) != 0);
+    }
+    constexpr uint16_t baseFlags(uint16_t flags) {
+      return (flags == NotAvailable) ? flags : static_cast<uint16_t>(flags & ~MetaDataMasked);
+    }
   }  // namespace DIGI_FLAG
 
 }  // namespace hgcal

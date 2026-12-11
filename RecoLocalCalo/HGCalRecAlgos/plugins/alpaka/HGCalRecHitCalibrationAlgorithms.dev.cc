@@ -24,13 +24,16 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                   HGCalCalibParamDevice::ConstView calibs) const {
       for (auto idx : uniform_elements(acc, digis.metadata().size())) {
         bool calibvalid = calibs[idx].valid();
-        auto digiflags = digis[idx].flags();
+        auto rawflags = digis[idx].flags();
+        auto digiflags = ::hgcal::DIGI_FLAG::baseFlags(rawflags);
+        bool isCalibChannel = ::hgcal::DIGI_FLAG::isMetaDataMasked(rawflags);
         bool isAvailable((digiflags != ::hgcal::DIGI_FLAG::Invalid) &&
                          (digiflags != ::hgcal::DIGI_FLAG::NotAvailable) && calibvalid);
         bool isToAavailable((digiflags != ::hgcal::DIGI_FLAG::ZS_ToA) &&
                             (digiflags != ::hgcal::DIGI_FLAG::ZS_ToA_ADCm1));
-        recHits[idx].flags() =
-            (!isAvailable) * HGCalRecHitFlags::kEnergyInvalid + (!isToAavailable) * HGCalRecHitFlags::kTimeInvalid;
+        recHits[idx].flags() = (!isAvailable) * HGCalRecHitFlags::kEnergyInvalid +
+                               (!isToAavailable) * HGCalRecHitFlags::kTimeInvalid +
+                               isCalibChannel * HGCalRecHitFlags::kCalibChannel;
       }
     }
   };
@@ -58,7 +61,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         auto calib = calibs[idx];
         bool calibvalid = calib.valid();
         auto digi = digis[idx];
-        auto digiflags = digi.flags();
+        auto digiflags = ::hgcal::DIGI_FLAG::baseFlags(digi.flags());
         bool isAvailable((digiflags != ::hgcal::DIGI_FLAG::Invalid) &&
                          (digiflags != ::hgcal::DIGI_FLAG::NotAvailable) && calibvalid);
         bool useTOT((digi.tctp() == 3) && isAvailable);
@@ -111,7 +114,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         auto calib = calibs[idx];
         bool calibvalid = calib.valid();
         auto digi = digis[idx];
-        auto digiflags = digi.flags();
+        auto digiflags = ::hgcal::DIGI_FLAG::baseFlags(digi.flags());
         bool isAvailable((digiflags != ::hgcal::DIGI_FLAG::Invalid) &&
                          (digiflags != ::hgcal::DIGI_FLAG::NotAvailable) && calibvalid);
         bool isToAavailable((digiflags != ::hgcal::DIGI_FLAG::ZS_ToA) &&
@@ -152,7 +155,7 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
         auto calib = calibs[idx];
         bool calibvalid = calib.valid();
         auto digi = digis[idx];
-        auto digiflags = digi.flags();
+        auto digiflags = ::hgcal::DIGI_FLAG::baseFlags(digi.flags());
         bool isAvailable((digiflags != ::hgcal::DIGI_FLAG::Invalid) &&
                          (digiflags != ::hgcal::DIGI_FLAG::NotAvailable) && calibvalid);
         bool isToAavailable((digiflags != ::hgcal::DIGI_FLAG::ZS_ToA) &&
@@ -168,7 +171,8 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
           continue;
         }
 
-        recHits[idx + offset].flags() = HGCalRecHitFlags::kNormal;
+        // keep kCalibChannel
+        recHits[idx + offset].flags() &= HGCalRecHitFlags::kCalibChannel;
 
         recHits[idx + offset].time() = isToAavailable * time_average(recHits[idx + offset].time(),
                                                                      recHits[idx].time(),
@@ -245,7 +249,9 @@ namespace ALPAKA_ACCELERATOR_NAMESPACE {
                                   HGCalSoARecHitsDeviceCollection::ConstView recHits,
                                   double k_noise = 0.) const {
       for (auto idx : uniform_elements(acc, recHits.metadata().size())) {
-        if (!recHits[idx].flags() && recHits[idx].energy() > k_noise * recHits[idx].sigmaNoise() &&
+        if ((recHits[idx].flags() == 0 ||
+             recHits[idx].flags() == static_cast<uint16_t>(HGCalRecHitFlags::kCalibChannel)) &&
+            recHits[idx].energy() > k_noise * recHits[idx].sigmaNoise() &&
             recHits[idx].layer() != 0)
           sidx[alpaka::atomicAdd(acc, nsel, 1)] = idx;
       }
